@@ -1,0 +1,53 @@
+services:
+  bloodhound:
+    image: specterops/bloodhound:latest
+    container_name: bloodhound-ce
+    ports:
+      - "8080:8080"
+    environment:
+      - bhe_database_connection=user=bloodhound password=bloodhoundpass dbname=bloodhound host=postgres port=5432 sslmode=disable
+      - bhe_neo4j_connection=neo4j://neo4j:bloodhoundneo4j@neo4j:7687/
+    depends_on:
+      - postgres
+      - neo4j
+    networks:
+      - bloodhound-net
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:13
+    container_name: bloodhound-postgres
+    environment:
+      - POSTGRES_USER=bloodhound
+      - POSTGRES_PASSWORD=bloodhoundpass
+      - POSTGRES_DB=bloodhound
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks:
+      - bloodhound-net
+    restart: unless-stopped
+
+  neo4j:
+    image: neo4j:4.4
+    container_name: bloodhound-neo4j
+    ports:
+      - "7474:7474"
+      - "7687:7687"
+    environment:
+      - NEO4J_AUTH=neo4j/bloodhoundneo4j
+      - NEO4J_dbms_allow__upgrade=true
+    volumes:
+      - neo4j-data:/data
+      - neo4j-logs:/logs
+    networks:
+      - bloodhound-net
+    restart: unless-stopped
+
+networks:
+  bloodhound-net:
+    driver: bridge
+
+volumes:
+  postgres-data:
+  neo4j-data:
+  neo4j-logs:
